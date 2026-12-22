@@ -1,1 +1,14 @@
+@import "tailwindcss";
 
+@theme {
+  --color-ink: #14213d;
+  --color-brand: #1d4ed8;
+  --color-plate: #f4b400;
+  --color-chalk: #f4f6fa;
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-chalk);
+  color: var(--color-ink);
+}
