@@ -18,7 +18,7 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
   { label: "Members", icon: Users, href: "/members" },
-  { label: "Plans", icon: Ticket },
+  { label: "Plans", icon: Ticket, href: "/plans" },
   { label: "Attendance", icon: CalendarCheck },
   { label: "Payments", icon: CreditCard },
   { label: "Staff", icon: ShieldCheck },
