@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -8,23 +7,20 @@ import { createClient } from "@/utils/supabase/client";
 
 export default function SignupPage() {
   const router = useRouter();
+  const supabase = createClient();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError("");
-    setMessage("");
     setLoading(true);
+    setError("");
 
-    const supabase = createClient();
-
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error: signupError } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -34,104 +30,76 @@ export default function SignupPage() {
       },
     });
 
-    setLoading(false);
-
-    if (error) {
-      setError(error.message);
+    if (signupError) {
+      setError(signupError.message);
+      setLoading(false);
       return;
     }
 
     if (data.session) {
-      router.push("/");
+      router.push("/setup-gym");
       router.refresh();
-      return;
+    } else {
+      setError("Account created! Please verify your email, then login.");
+      setLoading(false);
     }
-
-    setMessage("Account request submitted. Check your email to confirm your account.");
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-white">GymPilot</h1>
-          <p className="mt-2 text-slate-400">
-            Create your gym owner account
-          </p>
-        </div>
+    <main className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
+      <form
+        onSubmit={handleSignup}
+        className="w-full max-w-md space-y-5 rounded-2xl border border-slate-700 bg-slate-900 p-8"
+      >
+        <h1 className="text-3xl font-bold text-white">
+          Create Account
+        </h1>
 
-        <form onSubmit={handleSignup} className="space-y-5">
-          <div>
-            <label className="mb-2 block text-sm text-slate-300">
-              Full name
-            </label>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Your full name"
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500"
-            />
-          </div>
+        <input
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your Full Name"
+          className="w-full rounded-lg bg-slate-800 p-3 text-white"
+        />
 
-          <div>
-            <label className="mb-2 block text-sm text-slate-300">
-              Email address
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500"
-            />
-          </div>
+        <input
+          required
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email Address"
+          className="w-full rounded-lg bg-slate-800 p-3 text-white"
+        />
 
-          <div>
-            <label className="mb-2 block text-sm text-slate-300">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 8 characters"
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500"
-            />
-          </div>
+        <input
+          required
+          type="password"
+          minLength={6}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password (minimum 6 characters)"
+          className="w-full rounded-lg bg-slate-800 p-3 text-white"
+        />
 
-          {error && (
-            <p className="rounded-lg bg-red-950 p-3 text-sm text-red-300">
-              {error}
-            </p>
-          )}
+        {error && (
+          <p className="text-sm text-red-400">{error}</p>
+        )}
 
-          {message && (
-            <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">
-              {message}
-            </p>
-          )}
+        <button
+          disabled={loading}
+          className="w-full rounded-lg bg-blue-600 p-3 font-semibold text-white disabled:opacity-50"
+        >
+          {loading ? "Creating Account..." : "Sign Up"}
+        </button>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
-          >
-            {loading ? "Creating account..." : "Create Account"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="text-center text-slate-400">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-blue-400 hover:underline">
+          <Link href="/login" className="text-blue-400">
             Login
           </Link>
         </p>
-      </div>
+      </form>
     </main>
   );
 }
-
