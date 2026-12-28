@@ -1,0 +1,260 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/utils/supabase/client";
+import { Plus, Search, Pencil, Trash2, X } from "lucide-react";
+
+type Member = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+  gender: string | null;
+  joined_at: string;
+  status: string;
+};
+
+const emptyForm = {
+  full_name: "",
+  phone: "",
+  email: "",
+  gender: "",
+  joined_at: new Date().toISOString().slice(0, 10),
+  status: "active",
+};
+
+export default function MembersPage() {
+  const supabase = createClient();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [gymId, setGymId] = useState("");
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadMembers() {
+    setLoading(true);
+    setError("");
+
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      setError("Please log in again.");
+      setLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("gym_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (profileError || !profile?.gym_id) {
+      setError(profileError?.message || "Gym profile not found.");
+      setLoading(false);
+      return;
+    }
+
+    setGymId(profile.gym_id);
+
+    const { data, error: fetchError } = await supabase
+      .from("members")
+      .select("id,full_name,phone,email,gender,joined_at,status")
+      .eq("gym_id", profile.gym_id)
+      .order("created_at", { ascending: false });
+
+    if (fetchError) setError(fetchError.message);
+    else setMembers(data || []);
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadMembers();
+  }, []);
+
+  function openAdd() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setShowForm(true);
+    setError("");
+  }
+
+  function openEdit(member: Member) {
+    setEditingId(member.id);
+    setForm({
+      full_name: member.full_name,
+      phone: member.phone || "",
+      email: member.email || "",
+      gender: member.gender || "",
+      joined_at: member.joined_at,
+      status: member.status || "active",
+    });
+    setShowForm(true);
+    setError("");
+  }
+
+  async function saveMember(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!gymId) return;
+
+    setSaving(true);
+    setError("");
+
+    const payload = {
+      ...form,
+      phone: form.phone || null,
+      email: form.email || null,
+      gender: form.gender || null,
+      gym_id: gymId,
+    };
+
+    const result = editingId
+      ? await supabase.from("members").update(payload).eq("id", editingId).eq("gym_id", gymId)
+      : await supabase.from("members").insert(payload);
+
+    if (result.error) {
+      setError(result.error.message);
+      setSaving(false);
+      return;
+    }
+
+    setShowForm(false);
+    setForm(emptyForm);
+    setEditingId(null);
+    await loadMembers();
+    setSaving(false);
+  }
+
+  async function deleteMember(id: string) {
+    if (!confirm("Delete this member? This cannot be undone.")) return;
+
+    const { error: deleteError } = await supabase
+      .from("members")
+      .delete()
+      .eq("id", id)
+      .eq("gym_id", gymId);
+
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+
+    await loadMembers();
+  }
+
+  const filtered = members.filter((m) =>
+    `${m.full_name} ${m.phone || ""} ${m.email || ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
+  );
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-slate-500">GYM MANAGEMENT</p>
+          <h1 className="mt-1 text-3xl font-bold text-slate-900">Members</h1>
+          <p className="mt-2 text-slate-600">Manage your gym members.</p>
+        </div>
+
+        <button onClick={openAdd} className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white">
+          <Plus size={18} /> Add Member
+        </button>
+      </div>
+
+      <div className="flex items-center gap-3 rounded-xl border bg-white px-4 py-3">
+        <Search size={19} className="text-slate-400" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search name, phone or email..."
+          className="w-full outline-none"
+        />
+      </div>
+
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-slate-500">
+            <tr>
+              <th className="p-4">Member</th>
+              <th className="p-4">Phone</th>
+              <th className="p-4">Joined</th>
+              <th className="p-4">Status</th>
+              <th className="p-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={5} className="p-8 text-center">Loading members...</td></tr>
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan={5} className="p-8 text-center text-slate-500">No members found. Add your first member.</td></tr>
+            ) : filtered.map((member) => (
+              <tr key={member.id} className="border-t">
+                <td className="p-4">
+                  <p className="font-semibold text-slate-900">{member.full_name}</p>
+                  <p className="text-xs text-slate-500">{member.email || "No email"}</p>
+                </td>
+                <td className="p-4">{member.phone || "—"}</td>
+                <td className="p-4">{member.joined_at}</td>
+                <td className="p-4">
+                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                    {member.status}
+                  </span>
+                </td>
+                <td className="p-4">
+                  <div className="flex gap-3">
+                    <button onClick={() => openEdit(member)} aria-label="Edit member"><Pencil size={17} /></button>
+                    <button onClick={() => deleteMember(member.id)} aria-label="Delete member" className="text-red-600"><Trash2 size={17} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={saveMember} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">{editingId ? "Edit Member" : "Add New Member"}</h2>
+              <button type="button" onClick={() => setShowForm(false)}><X /></button>
+            </div>
+
+            <input required placeholder="Full name" value={form.full_name} onChange={(e) => setForm({...form, full_name: e.target.value})} className="w-full rounded-lg border p-3" />
+            <input placeholder="Phone number" value={form.phone} onChange={(e) => setForm({...form, phone: e.target.value})} className="w-full rounded-lg border p-3" />
+            <input type="email" placeholder="Email address" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} className="w-full rounded-lg border p-3" />
+
+            <select value={form.gender} onChange={(e) => setForm({...form, gender: e.target.value})} className="w-full rounded-lg border p-3">
+              <option value="">Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+
+            <label className="block text-sm text-slate-600">Joining date</label>
+            <input type="date" required value={form.joined_at} onChange={(e) => setForm({...form, joined_at: e.target.value})} className="w-full rounded-lg border p-3" />
+
+            <select value={form.status} onChange={(e) => setForm({...form, status: e.target.value})} className="w-full rounded-lg border p-3">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+
+            {error && <p className="text-sm text-red-600">{error}</p>}
+
+            <button disabled={saving} className="w-full rounded-lg bg-blue-600 p-3 font-semibold text-white disabled:opacity-50">
+              {saving ? "Saving..." : editingId ? "Update Member" : "Save Member"}
+            </button>
+          </form>
+        </div>
+      )}
+    </section>
+  );
+}
