@@ -66,7 +66,7 @@ export default async function DashboardPage() {
             </p>
             {item.error && (
               <p className="mt-2 text-xs text-red-600">
-                Could not load this figure
+                Database error: {item.error.message} (code: {item.error.code})
               </p>
             )}
           </article>
