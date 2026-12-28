@@ -19,7 +19,7 @@ export const navItems: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
   { label: "Members", icon: Users, href: "/members" },
   { label: "Plans", icon: Ticket, href: "/plans" },
-  { label: "Attendance", icon: CalendarCheck },
+  { label: "Attendance", icon: CalendarCheck, href: "/attendance" },
   { label: "Payments", icon: CreditCard },
   { label: "Staff", icon: ShieldCheck },
   { label: "Gym profile", icon: Settings },
