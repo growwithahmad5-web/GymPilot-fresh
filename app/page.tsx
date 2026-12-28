@@ -1,153 +1,86 @@
 
-"use client";
+import { redirect } from "next/navigation";
+import { createClient } from "@/utils/supabase/server";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+export default async function DashboardPage() {
+  const supabase = await createClient();
 
-export default function SetupGymPage() {
-  const router = useRouter();
-  const [supabase] = useState(() => createClient());
+  const { data: { user } } = await supabase.auth.getUser();
 
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [address, setAddress] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [checking, setChecking] = useState(true);
-  const [error, setError] = useState("");
+  if (!user) redirect("/login");
 
-  // Check karo account ka gym pehle se hai ya nahi
-  useEffect(() => {
-    async function checkGym() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("gym_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
 
-      if (!user) {
-        router.replace("/login");
-        return;
-      }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("gym_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (profileError) {
-        setError(profileError.message);
-        setChecking(false);
-        return;
-      }
-
-      if (profile?.gym_id) {
-        window.location.replace("/");
-        return;
-      }
-
-      setChecking(false);
-    }
-
-    checkGym();
-  }, [router, supabase]);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-
-    const { data, error: registerError } = await supabase.rpc(
-      "register_gym",
-      {
-        gym_name: name,
-        gym_phone: phone || null,
-        gym_email: email || null,
-        gym_address: address || null,
-      }
-    );
-
-    if (registerError || !data) {
-      setError(registerError?.message || "Gym registration failed.");
-      setLoading(false);
-      return;
-    }
-
-    window.location.replace("/");
+  if (profileError || !profile?.gym_id) {
+    redirect("/setup-gym");
   }
 
-  if (checking) {
-    return (
-      <main className="min-h-screen flex items-center justify-center">
-        <p>Checking your gym account...</p>
-      </main>
-    );
-  }
+  const gymId = profile.gym_id;
+
+  const [
+    { count: members, error: membersError },
+    { count: plans, error: plansError },
+    { count: memberships, error: membershipsError },
+    { count: payments, error: paymentsError },
+  ] = await Promise.all([
+    supabase.from("members").select("*", { count: "exact", head: true }).eq("gym_id", gymId),
+    supabase.from("membership_plans").select("*", { count: "exact", head: true }).eq("gym_id", gymId),
+    supabase.from("memberships").select("*", { count: "exact", head: true }).eq("gym_id", gymId),
+    supabase.from("payments").select("*", { count: "exact", head: true }).eq("gym_id", gymId),
+  ]);
+
+  const stats = [
+    { label: "Total Members", value: members, error: membersError },
+    { label: "Membership Plans", value: plans, error: plansError },
+    { label: "Memberships", value: memberships, error: membershipsError },
+    { label: "Payments Recorded", value: payments, error: paymentsError },
+  ];
 
   return (
-    <main className="min-h-screen bg-slate-950 flex items-center justify-center p-6">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-lg space-y-5 rounded-2xl border border-slate-700 bg-slate-900 p-8"
-      >
-        <h1 className="text-3xl font-bold text-white">
-          Set Up Your Gym
-        </h1>
-
-        <p className="text-slate-400">
-          Enter your gym details to get started.
+    <section className="space-y-6">
+      <div>
+        <p className="text-sm font-medium text-slate-500">
+          GYMPILOT OVERVIEW
         </p>
+        <h1 className="mt-1 text-3xl font-bold text-slate-900">
+          Dashboard
+        </h1>
+        <p className="mt-2 text-slate-600">
+          Welcome back, {user.email}.
+        </p>
+      </div>
 
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Gym Name"
-          className="w-full rounded-lg bg-slate-800 p-3 text-white"
-        />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((item) => (
+          <article
+            key={item.label}
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-slate-500">{item.label}</p>
+            <p className="mt-3 text-3xl font-bold text-slate-900">
+              {item.error ? "—" : item.value ?? 0}
+            </p>
+            {item.error && (
+              <p className="mt-2 text-xs text-red-600">
+                Could not load this figure
+              </p>
+            )}
+          </article>
+        ))}
+      </div>
 
-        <input
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          placeholder="Phone Number"
-          className="w-full rounded-lg bg-slate-800 p-3 text-white"
-        />
-
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Gym Email"
-          className="w-full rounded-lg bg-slate-800 p-3 text-white"
-        />
-
-        <textarea
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder="Gym Address"
-          className="w-full rounded-lg bg-slate-800 p-3 text-white"
-        />
-
-        {error && (
-          <p className="text-sm text-red-400">{error}</p>
-        )}
-
-        <button
-          disabled={loading}
-          className="w-full rounded-lg bg-blue-600 p-3 font-semibold text-white disabled:opacity-50"
-        >
-          {loading ? "Creating Gym..." : "Create My Gym"}
-        </button>
-      </form>
-    </main>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <h2 className="text-lg font-semibold text-slate-900">
+          Your gym workspace
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Figures are loaded from your gym's Supabase records.
+        </p>
+      </div>
+    </section>
   );
 }
