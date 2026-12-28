@@ -21,6 +21,6 @@ export const navItems: NavItem[] = [
   { label: "Plans", icon: Ticket, href: "/plans" },
   { label: "Attendance", icon: CalendarCheck, href: "/attendance" },
   { label: "Payments", icon: CreditCard, href: "/payments" },
-  { label: "Staff", icon: ShieldCheck },
+  { label: "Staff", icon: ShieldCheck, href: "/staff" },
   { label: "Gym profile", icon: Settings },
 ];
