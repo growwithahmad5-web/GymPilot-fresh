@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -21,9 +22,16 @@ export async function POST(request: Request) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!supabaseUrl || !serviceKey) {
+    if (!supabaseUrl) {
       return NextResponse.json(
-        { error: "Server configuration is missing." },
+        { error: "Missing NEXT_PUBLIC_SUPABASE_URL" },
+        { status: 500 }
+      );
+    }
+
+    if (!serviceKey) {
+      return NextResponse.json(
+        { error: "Missing SUPABASE_SERVICE_ROLE_KEY" },
         { status: 500 }
       );
     }
@@ -42,7 +50,10 @@ export async function POST(request: Request) {
       .eq("full_name", fullName.trim())
       .limit(2);
 
-    if (memberError) throw memberError;
+    if (memberError) {
+      console.error("Member lookup error:", memberError);
+      throw memberError;
+    }
 
     if (!members || members.length === 0) {
       return NextResponse.json(
@@ -79,7 +90,10 @@ export async function POST(request: Request) {
       .eq("attendance_date", today)
       .limit(1);
 
-    if (existingError) throw existingError;
+    if (existingError) {
+      console.error("Attendance lookup error:", existingError);
+      throw existingError;
+    }
 
     if (existing && existing.length > 0) {
       return NextResponse.json(
@@ -99,7 +113,10 @@ export async function POST(request: Request) {
         notes: null,
       });
 
-    if (insertError) throw insertError;
+    if (insertError) {
+      console.error("Attendance insert error:", insertError);
+      throw insertError;
+    }
 
     return NextResponse.json({
       success: true,
