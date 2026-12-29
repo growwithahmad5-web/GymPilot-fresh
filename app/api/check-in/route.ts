@@ -114,6 +114,12 @@ export async function POST(request: Request) {
       });
 
     if (insertError) {
+      if (insertError.code === "23505") {
+        return NextResponse.json(
+          { error: "You have already checked in today." },
+          { status: 409 }
+        );
+      }
       console.error("Attendance insert error:", insertError);
       throw insertError;
     }
