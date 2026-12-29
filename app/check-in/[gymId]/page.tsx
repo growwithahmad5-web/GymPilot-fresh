@@ -102,7 +102,7 @@ export default function CheckInPage() {
             disabled={loading || !name.trim()}
             className="w-full rounded-xl bg-blue-600 p-4 font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? "Submitting..." : "Done – Check In"}
+            {loading ? "Submitting..." : "Enter"}
           </button>
         </form>
 
