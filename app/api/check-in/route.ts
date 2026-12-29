@@ -1,0 +1,116 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+
+export async function POST(request: Request) {
+  try {
+    const { gymId, fullName } = await request.json();
+
+    if (
+      typeof gymId !== "string" ||
+      !/^[0-9a-f-]{36}$/i.test(gymId) ||
+      typeof fullName !== "string" ||
+      !fullName.trim() ||
+      fullName.trim().length > 100
+    ) {
+      return NextResponse.json(
+        { error: "Please enter a valid gym and name." },
+        { status: 400 }
+      );
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json(
+        { error: "Server configuration is missing." },
+        { status: 500 }
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, serviceKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    const { data: members, error: memberError } = await supabase
+      .from("members")
+      .select("id")
+      .eq("gym_id", gymId)
+      .eq("full_name", fullName.trim())
+      .limit(2);
+
+    if (memberError) throw memberError;
+
+    if (!members || members.length === 0) {
+      return NextResponse.json(
+        { error: "Member not found. Please check your name." },
+        { status: 404 }
+      );
+    }
+
+    if (members.length > 1) {
+      return NextResponse.json(
+        { error: "Duplicate names found. Please contact gym staff." },
+        { status: 409 }
+      );
+    }
+
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+
+    const parts = Object.fromEntries(
+      dateParts.map((part) => [part.type, part.value])
+    );
+
+    const today = `${parts.year}-${parts.month}-${parts.day}`;
+
+    const { data: existing, error: existingError } = await supabase
+      .from("attendance")
+      .select("id")
+      .eq("gym_id", gymId)
+      .eq("member_id", members[0].id)
+      .eq("attendance_date", today)
+      .limit(1);
+
+    if (existingError) throw existingError;
+
+    if (existing && existing.length > 0) {
+      return NextResponse.json(
+        { error: "You have already checked in today." },
+        { status: 409 }
+      );
+    }
+
+    const { error: insertError } = await supabase
+      .from("attendance")
+      .insert({
+        gym_id: gymId,
+        member_id: members[0].id,
+        attendance_date: today,
+        check_in_time: new Date().toISOString(),
+        method: "qr",
+        notes: null,
+      });
+
+    if (insertError) throw insertError;
+
+    return NextResponse.json({
+      success: true,
+      message: "Attendance submitted successfully!",
+    });
+  } catch (error) {
+    console.error("QR check-in error:", error);
+
+    return NextResponse.json(
+      { error: "Something went wrong. Please try again." },
+      { status: 500 }
+    );
+  }
+}
