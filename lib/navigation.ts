@@ -3,6 +3,7 @@ import {
   CreditCard,
   LayoutDashboard,
   Settings,
+  QrCode,
   ShieldCheck,
   Ticket,
   Users,
@@ -22,5 +23,6 @@ export const navItems: NavItem[] = [
   { label: "Attendance", icon: CalendarCheck, href: "/attendance" },
   { label: "Payments", icon: CreditCard, href: "/payments" },
   { label: "Staff", icon: ShieldCheck, href: "/staff" },
+  { label: "Gym QR Code", icon: QrCode, href: "/gym-qr" },
   { label: "Gym profile", icon: Settings, href: "/gym-profile" },
 ];
