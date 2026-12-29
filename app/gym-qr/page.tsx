@@ -24,7 +24,7 @@ export default async function GymQrPage() {
   if (!gym) redirect("/");
 
   const checkInUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://gympilot-fresh.vercel.app"}/check-in/${gym.id}`;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=20&data=${encodeURIComponent(checkInUrl)}`;
+  const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(checkInUrl)}&size=500&margin=2`;
 
   return (
     <section className="space-y-6">
@@ -36,7 +36,13 @@ export default async function GymQrPage() {
       <div className="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div id="gym-qr-print" className="flex flex-col items-center gap-4 text-center">
           <h2 className="text-xl font-bold text-slate-900">{gym.name}</h2>
-          <img src={qrImageUrl} alt="Gym member attendance QR code" width={320} height={320} className="h-80 w-80 max-w-full object-contain" />
+          <img
+            src={qrImageUrl}
+            alt="Gym member attendance QR code"
+            width={320}
+            height={320}
+            className="h-80 w-80 max-w-full object-contain"
+          />
           <p className="font-semibold text-slate-800">SCAN TO MARK ATTENDANCE</p>
           <p className="text-sm text-slate-500">Enter your registered name, then tap Enter.</p>
           <p className="break-all text-xs text-slate-400">{checkInUrl}</p>
