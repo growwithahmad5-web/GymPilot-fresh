@@ -5,7 +5,9 @@ import { createClient } from "@/utils/supabase/server";
 export default async function DashboardPage() {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
 
@@ -40,6 +42,9 @@ export default async function DashboardPage() {
     { label: "Payments Recorded", value: payments, error: paymentsError },
   ];
 
+  const checkInUrl = `https://gympilot-fresh.vercel.app/check-in/${gymId}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(checkInUrl)}`;
+
   return (
     <section className="space-y-6">
       <div>
@@ -71,6 +76,48 @@ export default async function DashboardPage() {
             )}
           </article>
         ))}
+      </div>
+
+      <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+        <h2 className="text-xl font-bold text-slate-900">
+          Gym Attendance QR Code
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          All your gym members can scan this same QR code to mark their attendance.
+        </p>
+
+        <div className="mt-5 flex flex-col items-center gap-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3">
+            <img
+              src={qrImageUrl}
+              alt="Gym attendance QR code"
+              width={260}
+              height={260}
+            />
+          </div>
+
+          <p className="text-sm font-semibold text-slate-700">
+            Scan to Check In
+          </p>
+
+          <a
+            href={checkInUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="break-all text-center text-sm text-blue-600 underline"
+          >
+            {checkInUrl}
+          </a>
+
+          <a
+            href={qrImageUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Open QR to Print
+          </a>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
