@@ -62,7 +62,6 @@ export default function PlansPage() {
 
     setGymId(profile.gym_id);
     setProfileRole(profile.role || "staff");
-    setProfileRole(profile.role || "staff");
 
     const { data, error: fetchError } = await supabase
       .from("membership_plans")
@@ -233,7 +232,7 @@ export default function PlansPage() {
         )}
       </div>
 
-      {showForm && (
+      {showForm && canManage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
             onSubmit={savePlan}
