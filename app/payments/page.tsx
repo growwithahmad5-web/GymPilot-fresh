@@ -93,7 +93,7 @@ export default function PaymentsPage() {
 
       supabase
         .from("payments")
-        .select("id,member_id,amount,payment_method,status,paid_at,notes")
+        .select("id,member_id,membership_id,amount,payment_method,status,paid_at,notes")
         .eq("gym_id", profile.gym_id)
         .order("paid_at", { ascending: false }),
       supabase
