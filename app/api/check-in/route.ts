@@ -47,6 +47,7 @@ export async function POST(request: Request) {
       .from("members")
       .select("id")
       .eq("gym_id", gymId)
+      .eq("status", "active")
       .eq("full_name", fullName.trim())
       .limit(2);
 
