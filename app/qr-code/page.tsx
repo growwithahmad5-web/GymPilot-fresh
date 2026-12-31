@@ -24,7 +24,7 @@ export default async function QrCodePage() {
   if (!gym) redirect("/");
 
   const checkInUrl = `https://gympilot-fresh.vercel.app/check-in/${gym.id}`;
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=16&data=${encodeURIComponent(checkInUrl)}`;
+  const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(checkInUrl)}&size=500&margin=2`;
 
   return (
     <main className="mx-auto max-w-4xl space-y-7">
