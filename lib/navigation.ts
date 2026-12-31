@@ -27,6 +27,6 @@ export const navItems: NavItem[] = [
   { label: "Payments", icon: CreditCard, href: "/payments" },
   { label: "Staff", icon: ShieldCheck, href: "/staff" },
   { label: "Reports & Analytics", icon: BarChart3, href: "/reports" },
-  { label: "Gym QR Code", icon: QrCode, href: "/gym-qr" },
+  { label: "QR Code", icon: QrCode, href: "/qr-code" },
   { label: "Gym profile", icon: Settings, href: "/gym-profile" },
 ];
