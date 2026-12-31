@@ -33,13 +33,6 @@ export default async function GymQrPage() {
         <h1 className="mt-1 text-3xl font-bold text-slate-900">Gym QR Code</h1>
         <p className="mt-2 text-slate-600">Print this one QR code and display it at your gym. Every member scans the same code.</p>
       </div>
-      <div className="max-w-xl rounded-2xl border-2 border-blue-500 bg-blue-50 p-6 shadow-sm">
-        <h2 className="text-lg font-extrabold text-slate-900">YOUR GYM'S UNIQUE QR LINKS</h2>
-        <p className="mt-1 text-sm text-slate-700">Save these links or open your QR code directly.</p>
-        <a href={qrImageUrl} target="_blank" rel="noreferrer" className="mt-4 block rounded-xl bg-blue-700 px-5 py-4 text-center text-base font-extrabold text-white">OPEN QR CODE IMAGE</a>
-        <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-3 block rounded-xl border-2 border-blue-700 bg-white px-5 py-4 text-center text-base font-extrabold text-blue-800">OPEN MEMBER CHECK-IN PAGE</a>
-        <p className="mt-3 break-all rounded-lg bg-white p-3 text-xs font-medium text-slate-800">Check-in URL: {checkInUrl}</p>
-      </div>
       <div className="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div id="gym-qr-print" className="flex flex-col items-center gap-4 text-center">
           <h2 className="text-xl font-bold text-slate-900">{gym.name}</h2>
