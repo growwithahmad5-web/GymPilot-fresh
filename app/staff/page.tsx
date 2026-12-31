@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Plus, Search, Pencil, Trash2, X, Users } from "lucide-react";
+import { Plus, Search, Pencil, X, Users, ShieldCheck } from "lucide-react";
 
 type Staff = {
   id: string;
@@ -30,6 +30,8 @@ export default function StaffPage() {
   const supabase = createClient();
   const [staff, setStaff] = useState<Staff[]>([]);
   const [gymId, setGymId] = useState("");
+  const [profileRole, setProfileRole] = useState("staff");
+  const canManage = profileRole === "owner" || profileRole === "admin";
   const [form, setForm] = useState(blankForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -52,7 +54,7 @@ export default function StaffPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("gym_id")
+      .select("gym_id, role")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -63,6 +65,7 @@ export default function StaffPage() {
     }
 
     setGymId(profile.gym_id);
+    setProfileRole(profile.role || "staff");
 
     const { data, error: fetchError } = await supabase
       .from("staff")
@@ -172,7 +175,7 @@ export default function StaffPage() {
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-300">\n        <ShieldCheck size={18} className="text-violet-400" />\n        Your access: <span className="font-semibold capitalize text-white">{profileRole}</span>\n        <span className="text-slate-500">— {canManage ? "You can add and edit staff." : "View-only access. Ask an owner or admin to make changes."}</span>\n      </div>\n\n      <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border bg-white p-5">
           <div className="flex items-center gap-3 text-slate-500">
             <Users size={20} /> Total Staff
@@ -203,14 +206,14 @@ export default function StaffPage() {
               <th className="p-4">Role</th>
               <th className="p-4">Joining Date</th>
               <th className="p-4">Status</th>
-              <th className="p-4">Actions</th>
+              {canManage && <th className="p-4">Actions</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="p-8 text-center">Loading staff...</td></tr>
+              <tr><td colSpan={canManage ? 6 : 5} className="p-8 text-center">Loading staff...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="p-8 text-center text-slate-500">No staff found. Add your first staff member.</td></tr>
+              <tr><td colSpan={canManage ? 6 : 5} className="p-8 text-center text-slate-500">No staff found. {canManage ? "Add your first staff member." : ""}</td></tr>
             ) : filtered.map((person) => (
               <tr key={person.id} className="border-t">
                 <td className="p-4">
