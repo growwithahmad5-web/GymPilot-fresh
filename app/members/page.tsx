@@ -135,21 +135,12 @@ export default function MembersPage() {
     setSaving(false);
   }
 
-  async function deleteMember(id: string) {
-    if (!confirm("Delete this member? This cannot be undone.")) return;
-
-    const { error: deleteError } = await supabase
-      .from("members")
-      .delete()
-      .eq("id", id)
-      .eq("gym_id", gymId);
-
-    if (deleteError) {
-      setError(deleteError.message);
-      return;
-    }
-
-    await loadMembers();
+  async function deactivateMember(id: string) {
+    if (!confirm("Deactivate this member? Their history will be kept.")) return;
+    const { error: updateError } = await supabase.from("members")
+      .update({ status: "inactive" }).eq("id", id).eq("gym_id", gymId);
+    if (updateError) setError(updateError.message);
+    else await loadMembers();
   }
 
   const filtered = members.filter((m) =>
