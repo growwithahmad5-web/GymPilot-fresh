@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Plus, Search, Pencil, UserX, X, Eye } from "lucide-react";
+import { Plus, Search, Pencil, UserX, X } from "lucide-react";
 
 type Member = {
   id: string;
