@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { createClient } from "@/utils/supabase/client";
@@ -15,11 +16,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   const [subscriptionOk, setSubscriptionOk] = useState(true);
   const [subscriptionStatus, setSubscriptionStatus] = useState("inactive");
-  const [pathname, setPathname] = useState("/");
+  const pathname = usePathname();
 
   useEffect(() => {
     const supabase = createClient();
-    setPathname(window.location.pathname);
     let active = true;
 
     async function loadGymBranding() {
