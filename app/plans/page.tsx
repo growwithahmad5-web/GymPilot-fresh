@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Plus, Pencil, Trash2, Search, X } from "lucide-react";
+import { Plus, Pencil, Power, Search, X } from "lucide-react";
 
 type Plan = {
   id: string;
@@ -26,6 +26,8 @@ export default function PlansPage() {
   const supabase = createClient();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [gymId, setGymId] = useState("");
+  const [profileRole, setProfileRole] = useState("staff");
+  const canManage = profileRole === "owner" || profileRole === "admin";
   const [form, setForm] = useState(blankForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -59,6 +61,7 @@ export default function PlansPage() {
     }
 
     setGymId(profile.gym_id);
+    setProfileRole(profile.role || "staff");
 
     const { data, error: fetchError } = await supabase
       .from("membership_plans")
