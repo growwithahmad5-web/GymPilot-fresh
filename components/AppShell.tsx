@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { createClient } from "@/utils/supabase/client";
@@ -12,9 +13,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [gym, setGym] = useState<GymBranding>({ name: "GymPilot", logoUrl: null });
   const [loadingGym, setLoadingGym] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
+  const [subscriptionOk, setSubscriptionOk] = useState(true);
+  const [subscriptionStatus, setSubscriptionStatus] = useState("inactive");
+  const [pathname, setPathname] = useState("/");
 
   useEffect(() => {
     const supabase = createClient();
+    setPathname(window.location.pathname);
     let active = true;
 
     async function loadGymBranding() {
@@ -38,7 +43,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const [{ data: details }, { data: gymRecord }] = await Promise.all([
+      const [{ data: details }, { data: gymRecord }, { data: sub }] = await Promise.all([
         supabase
           .from("gym_details")
           .select("gym_name,logo_url")
@@ -82,7 +87,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           loading={loadingGym}
           signedIn={signedIn}
         />
-        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{signedIn && !loadingGym && !subscriptionOk && pathname !== "/subscription" && !pathname.startsWith("/platform-admin") ? <section className="mx-auto mt-12 max-w-xl rounded-3xl border border-[#c8ff00]/20 bg-[#171b14] p-8 text-center text-white"><p className="text-xs font-black uppercase tracking-widest text-[#c8ff00]">GYMPILOT BILLING</p><h1 className="mt-4 text-3xl font-black">{subscriptionStatus === "pending" ? "Payment under review" : "Subscription required"}</h1><p className="mt-3 text-sm text-white/60">Rs. 4,000 gives your gym 30 days of access. Renew to keep your workspace active.</p><Link href="/subscription" className="mt-6 inline-flex rounded-xl bg-[#c8ff00] px-6 py-3 text-sm font-black text-[#11150b]">Manage subscription</Link></section> : children}</main>
       </div>
     </div>
   );
