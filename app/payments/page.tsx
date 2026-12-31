@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import {
   CreditCard,
-  Trash2,
   RefreshCw,
   Search,
   Pencil,
@@ -18,15 +17,20 @@ type Member = {
   phone: string | null;
 };
 
+type Membership = { id: string; member_id: string; plan_id: string; start_date: string; end_date: string; status: string; plan_name: string; plan_price: number };
+
 type Payment = {
   id: string;
   member_id: string;
+  membership_id: string | null;
   amount: number;
   payment_method: string;
   status: string;
   paid_at: string;
   notes: string | null;
 };
+
+function memberMapForSelect(members: Member[], id: string) { return members.find(m => m.id === id)?.full_name || "Member"; }
 
 function today() {
   const d = new Date();
@@ -39,6 +43,8 @@ export default function PaymentsPage() {
   const [gymId, setGymId] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [membershipId, setMembershipId] = useState("");
   const [memberId, setMemberId] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
@@ -78,7 +84,7 @@ export default function PaymentsPage() {
 
     setGymId(profile.gym_id);
 
-    const [m, p] = await Promise.all([
+    const [m, p, ms] = await Promise.all([
       supabase
         .from("members")
         .select("id,full_name,phone")
@@ -90,6 +96,11 @@ export default function PaymentsPage() {
         .select("id,member_id,amount,payment_method,status,paid_at,notes")
         .eq("gym_id", profile.gym_id)
         .order("paid_at", { ascending: false }),
+      supabase
+        .from("memberships")
+        .select("id,member_id,plan_id,start_date,end_date,status,membership_plans(name,price)")
+        .eq("gym_id", profile.gym_id)
+        .order("created_at", { ascending: false }),
     ]);
 
     if (m.error) setError(m.error.message);
@@ -97,6 +108,14 @@ export default function PaymentsPage() {
 
     if (p.error) setError(p.error.message);
     else setPayments(p.data || []);
+
+    if (ms.error) setError(ms.error.message);
+    else setMemberships((ms.data || []).map((item: any) => ({
+      id: item.id, member_id: item.member_id, plan_id: item.plan_id,
+      start_date: item.start_date, end_date: item.end_date, status: item.status,
+      plan_name: item.membership_plans?.name || "Membership plan",
+      plan_price: Number(item.membership_plans?.price || 0),
+    })));
 
     setLoading(false);
   }
@@ -107,6 +126,7 @@ export default function PaymentsPage() {
 
   function resetForm() {
     setMemberId("");
+    setMembershipId("");
     setAmount("");
     setMethod("cash");
     setStatus("paid");
@@ -130,6 +150,7 @@ export default function PaymentsPage() {
     const paymentData = {
       gym_id: gymId,
       member_id: memberId,
+      membership_id: membershipId || null,
       amount: Number(amount),
       payment_method: method,
       status,
@@ -159,6 +180,7 @@ export default function PaymentsPage() {
   function editPayment(payment: Payment) {
     setEditingId(payment.id);
     setMemberId(payment.member_id);
+    setMembershipId(payment.membership_id || "");
     setAmount(String(payment.amount));
     setMethod(payment.payment_method);
     setStatus(payment.status);
@@ -167,23 +189,6 @@ export default function PaymentsPage() {
     setError("");
     setSuccess("");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  async function deletePayment(id: string) {
-    if (!confirm("Delete this payment record?")) return;
-
-    const { error: deleteError } = await supabase
-      .from("payments")
-      .delete()
-      .eq("id", id)
-      .eq("gym_id", gymId);
-
-    if (deleteError) {
-      setError(deleteError.message);
-    } else {
-      setSuccess("Payment deleted successfully.");
-      await loadData();
-    }
   }
 
   const memberMap = new Map(members.map(m => [m.id, m]));
@@ -292,6 +297,26 @@ export default function PaymentsPage() {
               {members.map(m => (
                 <option key={m.id} value={m.id}>
                   {m.full_name}{m.phone ? ` (${m.phone})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-sm font-medium text-slate-600">
+            Link Membership (optional)
+            <select
+              value={membershipId}
+              onChange={e => {
+                const selected = memberships.find(item => item.id === e.target.value);
+                setMembershipId(e.target.value);
+                if (selected) { setMemberId(selected.member_id); setAmount(String(selected.plan_price)); }
+              }}
+              className="mt-1 w-full rounded-lg border p-3 text-slate-900"
+            >
+              <option value="">No membership linked</option>
+              {memberships.filter(item => item.status === "active").map(item => (
+                <option key={item.id} value={item.id}>
+                  {memberMapForSelect(members, item.member_id)} — {item.plan_name} (ends {item.end_date})
                 </option>
               ))}
             </select>
@@ -431,6 +456,7 @@ export default function PaymentsPage() {
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   <th className="px-5 py-3">Member</th>
+                  <th className="px-5 py-3">Membership</th>
                   <th className="px-5 py-3">Amount</th>
                   <th className="px-5 py-3">Method</th>
                   <th className="px-5 py-3">Status</th>
@@ -445,6 +471,10 @@ export default function PaymentsPage() {
                   <tr key={p.id}>
                     <td className="px-5 py-4 font-medium">
                       {memberMap.get(p.member_id)?.full_name || "Member"}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      {memberships.find(item => item.id === p.membership_id)?.plan_name || "—"}
                     </td>
 
                     <td className="px-5 py-4 font-semibold">
@@ -480,25 +510,9 @@ export default function PaymentsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <div className="flex gap-3">
-                        <button
-                          type="button"
-                          onClick={() => editPayment(p)}
-                          className="text-blue-600"
-                          aria-label="Edit payment"
-                        >
-                          <Pencil size={17} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => deletePayment(p.id)}
-                          className="text-red-600"
-                          aria-label="Delete payment"
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
+                      <button type="button" onClick={() => editPayment(p)} className="text-blue-600" aria-label="Edit payment">
+                        <Pencil size={17} />
+                      </button>
                     </td>
                   </tr>
                 ))}
