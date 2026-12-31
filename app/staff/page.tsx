@@ -175,7 +175,13 @@ export default function StaffPage() {
         </button>
       </div>
 
-      <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-300">\n        <ShieldCheck size={18} className="text-violet-400" />\n        Your access: <span className="font-semibold capitalize text-white">{profileRole}</span>\n        <span className="text-slate-500">— {canManage ? "You can add and edit staff." : "View-only access. Ask an owner or admin to make changes."}</span>\n      </div>\n\n      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+        <ShieldCheck size={18} className="text-violet-400" />
+        Your access: <span className="font-semibold capitalize text-white">{profileRole}</span>
+        <span className="text-slate-500">— {canManage ? "You can add and edit staff." : "View-only access. Ask an owner or admin to make changes."}</span>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border bg-white p-5">
           <div className="flex items-center gap-3 text-slate-500">
             <Users size={20} /> Total Staff
@@ -230,7 +236,11 @@ export default function StaffPage() {
                     {person.status}
                   </span>
                 </td>
-                {canManage && <td className="p-4">\n                  <button onClick={() => openEdit(person)} aria-label="Edit staff" className="text-violet-600">\n                    <Pencil size={17} />\n                  </button>\n                </td>}
+                {canManage && <td className="p-4">
+                  <button onClick={() => openEdit(person)} aria-label="Edit staff" className="text-violet-600">
+                    <Pencil size={17} />
+                  </button>
+                </td>}
               </tr>
             ))}
           </tbody>
