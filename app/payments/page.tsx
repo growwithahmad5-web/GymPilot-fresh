@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Search,
   Pencil,
+  Printer,
   X,
 } from "lucide-react";
 
@@ -57,6 +58,7 @@ export default function PaymentsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [receiptPayment, setReceiptPayment] = useState<Payment | null>(null);
 
   async function loadData() {
     setLoading(true);
@@ -510,9 +512,14 @@ export default function PaymentsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <button type="button" onClick={() => editPayment(p)} className="text-blue-600" aria-label="Edit payment">
-                        <Pencil size={17} />
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => editPayment(p)} className="text-blue-600" aria-label="Edit payment">
+                          <Pencil size={17} />
+                        </button>
+                        <button type="button" onClick={() => setReceiptPayment(p)} className="text-violet-600" aria-label="View receipt">
+                          <Printer size={17} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -521,6 +528,41 @@ export default function PaymentsPage() {
           </div>
         )}
       </section>
+
+      {receiptPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:static print:bg-white print:p-0">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl print:max-w-none print:rounded-none print:shadow-none">
+            <div id="gympilot-payment-receipt" className="space-y-4 text-slate-900">
+              <div className="border-b pb-4 text-center">
+                <p className="text-xs font-bold tracking-[0.2em] text-slate-500">GYMPILOT</p>
+                <h2 className="mt-2 text-2xl font-bold">Payment Receipt</h2>
+                <p className="mt-1 text-sm text-slate-500">Receipt ID: {receiptPayment.id.slice(0, 8).toUpperCase()}</p>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Member</span><strong>{memberMap.get(receiptPayment.member_id)?.full_name || "Member"}</strong></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Date</span><strong>{new Date(receiptPayment.paid_at).toLocaleDateString("en-PK")}</strong></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Method</span><strong className="capitalize">{receiptPayment.payment_method === "bank" ? "Bank Transfer" : receiptPayment.payment_method}</strong></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Status</span><strong className="capitalize">{receiptPayment.status}</strong></div>
+                <div className="flex justify-between gap-4"><span className="text-slate-500">Membership</span><strong>{memberships.find(item => item.id === receiptPayment.membership_id)?.plan_name || "—"}</strong></div>
+                {receiptPayment.notes && <div className="border-t pt-3"><span className="text-slate-500">Notes:</span> {receiptPayment.notes}</div>}
+                <div className="mt-4 flex justify-between border-t pt-4 text-lg"><strong>Amount</strong><strong>{money(Number(receiptPayment.amount))}</strong></div>
+              </div>
+              <p className="border-t pt-4 text-center text-xs text-slate-500">Thank you.</p>
+            </div>
+            <div className="mt-6 flex gap-3 print:hidden">
+              <button type="button" onClick={() => window.print()} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white"><Printer size={17} /> Print Receipt</button>
+              <button type="button" onClick={() => setReceiptPayment(null)} className="rounded-xl border px-4 py-3 font-semibold text-slate-700">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <style jsx global>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          #gympilot-payment-receipt, #gympilot-payment-receipt * { visibility: visible !important; }
+          #gympilot-payment-receipt { position: absolute; left: 0; top: 0; width: 100%; padding: 24px; }
+        }
+      `}</style>
     </main>
   );
 }
