@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
-import { Plus, Search, Pencil, Trash2, X } from "lucide-react";
+import { Plus, Search, Pencil, UserX, X, Eye } from "lucide-react";
 
 type Member = {
   id: string;
@@ -23,6 +23,8 @@ const emptyForm = {
   status: "active",
 };
 
+type MemberHistory = { memberships: { id: string; start_date: string; end_date: string; status: string; membership_plans?: { name: string } | null }[]; payments: { id: string; amount: number; status: string; paid_at: string; payment_method: string }[]; attendance: { id: string; attendance_date: string; check_in_time: string; method: string }[] };
+
 export default function MembersPage() {
   const supabase = createClient();
   const [members, setMembers] = useState<Member[]>([]);
@@ -34,6 +36,9 @@ export default function MembersPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [memberHistory, setMemberHistory] = useState<MemberHistory>({ memberships: [], payments: [], attendance: [] });
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   async function loadMembers() {
     setLoading(true);
@@ -198,7 +203,7 @@ export default function MembersPage() {
             ) : filtered.map((member) => (
               <tr key={member.id} className="border-t">
                 <td className="p-4">
-                  <p className="font-semibold text-slate-900">{member.full_name}</p>
+                  <button type="button" onClick={() => openMemberProfile(member)} className="text-left font-semibold text-blue-700 hover:underline">{member.full_name}</button>
                   <p className="text-xs text-slate-500">{member.email || "No email"}</p>
                 </td>
                 <td className="p-4">{member.phone || "—"}</td>
@@ -211,7 +216,7 @@ export default function MembersPage() {
                 <td className="p-4">
                   <div className="flex gap-3">
                     <button onClick={() => openEdit(member)} aria-label="Edit member"><Pencil size={17} /></button>
-                    <button onClick={() => deleteMember(member.id)} aria-label="Delete member" className="text-red-600"><Trash2 size={17} /></button>
+                    <button onClick={() => deactivateMember(member.id)} aria-label="Deactivate member" title="Deactivate member" className="text-amber-600"><UserX size={17} /></button>
                   </div>
                 </td>
               </tr>
@@ -220,7 +225,7 @@ export default function MembersPage() {
         </table>
       </div>
 
-      {showForm && (
+      {selectedMember && (\n        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">\n          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6">\n            <div className="flex items-start justify-between gap-4">\n              <div><p className="text-xs font-semibold tracking-wide text-slate-500">MEMBER PROFILE</p><h2 className="mt-1 text-2xl font-bold text-slate-900">{selectedMember.full_name}</h2><p className="mt-1 text-sm text-slate-500">{selectedMember.phone || "No phone"} · {selectedMember.email || "No email"}</p></div>\n              <button type="button" onClick={() => setSelectedMember(null)} aria-label="Close profile"><X /></button>\n            </div>\n            <div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Joined</p><p className="font-semibold">{selectedMember.joined_at}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Status</p><p className="font-semibold capitalize">{selectedMember.status}</p></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">Gender</p><p className="font-semibold capitalize">{selectedMember.gender || "—"}</p></div></div>\n            {historyLoading ? <p className="py-8 text-center text-slate-500">Loading member history...</p> : <div className="mt-6 grid gap-5 lg:grid-cols-2">\n              <section><h3 className="mb-2 font-bold">Membership history</h3>{memberHistory.memberships.length ? memberHistory.memberships.map(item => <div key={item.id} className="mb-2 rounded-lg border p-3 text-sm"><p className="font-semibold">{item.membership_plans?.name || "Membership plan"}</p><p className="text-slate-500">{item.start_date} to {item.end_date} · <span className="capitalize">{item.status}</span></p></div>) : <p className="text-sm text-slate-500">No memberships recorded.</p>}</section>\n              <section><h3 className="mb-2 font-bold">Payment history</h3>{memberHistory.payments.length ? memberHistory.payments.map(item => <div key={item.id} className="mb-2 flex justify-between gap-3 rounded-lg border p-3 text-sm"><span>{new Date(item.paid_at).toLocaleDateString("en-PK")} · <span className="capitalize">{item.status}</span></span><strong>Rs {Number(item.amount).toLocaleString("en-PK")}</strong></div>) : <p className="text-sm text-slate-500">No payments recorded.</p>}</section>\n              <section className="lg:col-span-2"><h3 className="mb-2 font-bold">Recent attendance</h3>{memberHistory.attendance.length ? <div className="grid gap-2 sm:grid-cols-2">{memberHistory.attendance.map(item => <div key={item.id} className="rounded-lg border p-3 text-sm"><p className="font-semibold">{item.attendance_date}</p><p className="text-slate-500">{new Date(item.check_in_time).toLocaleTimeString("en-PK")} · {item.method}</p></div>)}</div> : <p className="text-sm text-slate-500">No attendance recorded.</p>}</section>\n            </div>}\n          </div>\n        </div>\n      )}\n\n      {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form onSubmit={saveMember} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-6">
             <div className="flex items-center justify-between">
