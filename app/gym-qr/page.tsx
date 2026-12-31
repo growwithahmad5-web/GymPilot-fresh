@@ -9,7 +9,7 @@ export default async function GymQrPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("gym_id, role")
+    .select("gym_id")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -23,53 +23,51 @@ export default async function GymQrPage() {
 
   if (!gym) redirect("/");
 
-  const checkInUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "https://gympilot-fresh.vercel.app"}/check-in/${gym.id}`;
-  const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(checkInUrl)}&size=500&margin=2`;
+  const checkInUrl = `https://gympilot-fresh.vercel.app/check-in/${gym.id}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=16&data=${encodeURIComponent(checkInUrl)}`;
 
   return (
-    <section className="space-y-6">
-      <div>
-        <p className="text-sm font-medium text-slate-500">MEMBER ATTENDANCE</p>
-        <h1 className="mt-1 text-3xl font-bold text-slate-900">Gym QR Code</h1>
-        <p className="mt-2 text-slate-600">Print this one QR code and display it at your gym. Every member scans the same code.</p>
-      </div>
-      <div className="max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div id="gym-qr-print" className="flex flex-col items-center gap-4 text-center">
-          <h2 className="text-xl font-bold text-slate-900">{gym.name}</h2>
+    <main className="mx-auto max-w-4xl space-y-7">
+      <header className="text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-violet-500">Attendance setup</p>
+        <h1 className="mt-2 text-3xl font-bold text-white">QR Code</h1>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+          Members can scan this code to open your gym's attendance check-in page.
+        </p>
+      </header>
+
+      <section className="mx-auto max-w-xl rounded-3xl border border-slate-700 bg-slate-900 p-6 shadow-2xl sm:p-8">
+        <div id="gym-qr-print" className="flex flex-col items-center gap-4 rounded-2xl bg-white p-6 text-center">
+          <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">Gym attendance</p>
+          <h2 className="text-2xl font-extrabold text-slate-900">{gym.name}</h2>
           <img
             src={qrImageUrl}
-            alt="Gym member attendance QR code"
+            alt="QR code for gym member attendance check-in"
             width={320}
             height={320}
-            className="h-80 w-80 max-w-full object-contain"
+            className="h-72 w-72 max-w-full object-contain"
           />
-          <p className="font-semibold text-slate-800">SCAN TO MARK ATTENDANCE</p>
-          <p className="text-sm text-slate-500">Enter your registered name, then tap Enter.</p>
+          <p className="text-base font-bold tracking-wide text-slate-900">SCAN TO MARK ATTENDANCE</p>
+          <p className="text-sm text-slate-500">Scan with your phone camera, enter your registered name and submit.</p>
         </div>
-        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center print:hidden">
-          <p className="text-sm font-semibold text-slate-800">Member Check-in Link</p>
+
+        <div className="mt-6 rounded-2xl border border-slate-700 bg-slate-950 p-4">
+          <p className="text-sm font-semibold text-slate-200">Member check-in link</p>
           <a
             href={checkInUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-2 block break-all text-sm font-medium text-blue-600 underline underline-offset-2"
+            className="mt-2 block break-all text-sm font-medium text-violet-300 underline underline-offset-4"
           >
             {checkInUrl}
           </a>
         </div>
-        <div className="mt-6 flex justify-center print:hidden">
+
+        <div className="mt-5 flex justify-center print:hidden">
           <PrintButton />
         </div>
-      </div>
-      <div className="max-w-xl rounded-2xl bg-slate-50 p-5 text-sm text-slate-600 print:hidden">
-        <p className="font-semibold text-slate-800">How members use it</p>
-        <ol className="mt-2 list-inside list-decimal space-y-1">
-          <li>Open their phone camera and scan the printed QR.</li>
-          <li>Enter their registered full name.</li>
-          <li>Tap Enter. Attendance is saved with the date and time.</li>
-        </ol>
-      </div>
+      </section>
       <style>{`@media print { body * { visibility: hidden !important; } #gym-qr-print, #gym-qr-print * { visibility: visible !important; } #gym-qr-print { position: absolute; inset: 0; width: 100%; } }`}</style>
-    </section>
+    </main>
   );
 }
