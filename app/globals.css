@@ -1,14 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #14213d;
-  --color-brand: #1d4ed8;
-  --color-plate: #f4b400;
-  --color-chalk: #f4f6fa;
+  --color-ink: #0b0d0b;
+  --color-brand: #c8ff00;
+  --color-plate: #c8ff00;
+  --color-chalk: #101310;
   --font-sans: var(--font-barlow), system-ui, sans-serif;
 }
 
+:root { color-scheme: dark; }
+html { background: #101310; }
 body {
-  background: var(--color-chalk);
-  color: var(--color-ink);
+  background:
+    radial-gradient(ellipse at 78% 0%, rgba(200,255,0,.075), transparent 34rem),
+    #101310;
+  color: #f5f7f1;
+  min-height: 100vh;
 }
+
+/* Shared dark, high-contrast GymPilot interface */
+[class~="bg-white"] { background-color: #191d18 !important; }
+[class~="bg-slate-50"] { background-color: #151914 !important; }
+[class~="bg-slate-100"] { background-color: #20251e !important; }
+[class~="text-slate-900"], [class~="text-slate-800"] { color: #f4f7ed !important; }
+[class~="text-slate-700"] { color: #dce3d2 !important; }
+[class~="text-slate-600"], [class~="text-slate-500"] { color: #9ba596 !important; }
+[class~="border-slate-200"], [class~="border-slate-300"] { border-color: #30372b !important; }
+[class~="bg-blue-600"], [class~="bg-blue-700"] {
+  background-color: #c8ff00 !important;
+  color: #10130b !important;
+}
+[class~="text-blue-600"], [class~="text-blue-700"] { color: #c8ff00 !important; }
+[class~="border-blue-600"] { border-color: #c8ff00 !important; }
+input, select, textarea {
+  background-color: #11150f;
+  color: #f4f7ed;
+  border-color: #394331;
+}
+input::placeholder, textarea::placeholder { color: #77816f; }
+button, a { transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease; }
+:focus-visible { outline: 2px solid #c8ff00; outline-offset: 3px; }
+::selection { background: #c8ff00; color: #10130b; }
