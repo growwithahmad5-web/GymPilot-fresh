@@ -143,6 +143,47 @@ export default function MembersPage() {
     else await loadMembers();
   }
 
+  async function openMemberProfile(member: Member) {
+    setSelectedMember(member);
+    setHistoryLoading(true);
+    setMemberHistory({ memberships: [], payments: [], attendance: [] });
+
+    const [membershipResult, paymentResult, attendanceResult] = await Promise.all([
+      supabase.from("memberships")
+        .select("id,start_date,end_date,status,membership_plans(name)")
+        .eq("member_id", member.id)
+        .eq("gym_id", gymId)
+        .order("created_at", { ascending: false }),
+      supabase.from("payments")
+        .select("id,amount,status,paid_at,payment_method")
+        .eq("member_id", member.id)
+        .eq("gym_id", gymId)
+        .order("paid_at", { ascending: false }),
+      supabase.from("attendance")
+        .select("id,attendance_date,check_in_time,method")
+        .eq("member_id", member.id)
+        .eq("gym_id", gymId)
+        .order("check_in_time", { ascending: false })
+        .limit(10),
+    ]);
+
+    if (membershipResult.error || paymentResult.error || attendanceResult.error) {
+      setError(
+        membershipResult.error?.message ||
+        paymentResult.error?.message ||
+        attendanceResult.error?.message ||
+        "Could not load member history."
+      );
+    } else {
+      setMemberHistory({
+        memberships: membershipResult.data || [],
+        payments: paymentResult.data || [],
+        attendance: attendanceResult.data || [],
+      });
+    }
+    setHistoryLoading(false);
+  }
+
   const filtered = members.filter((m) =>
     `${m.full_name} ${m.phone || ""} ${m.email || ""}`
       .toLowerCase()
