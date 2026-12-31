@@ -45,8 +45,12 @@ export default async function GymQrPage() {
           />
           <p className="font-semibold text-slate-800">SCAN TO MARK ATTENDANCE</p>
           <p className="text-sm text-slate-500">Enter your registered name, then tap Enter.</p>
-          <a href={checkInUrl} target="_blank" rel="noreferrer" className="break-all text-sm font-semibold text-blue-600 underline underline-offset-4 hover:text-blue-700 print:hidden">Open member check-in page ↗</a>
-          <p className="break-all text-xs text-slate-400 print:block">{checkInUrl}</p>
+          <div className="mt-2 w-full space-y-3 rounded-xl border border-blue-100 bg-blue-50 p-4 print:hidden">
+            <p className="text-sm font-bold text-slate-800">Your gym’s unique QR links</p>
+            <a href={qrImageUrl} target="_blank" rel="noreferrer" className="block rounded-lg bg-blue-600 px-4 py-3 text-center text-sm font-bold text-white hover:bg-blue-700">Open QR Code Image ↗</a>
+            <a href={checkInUrl} target="_blank" rel="noreferrer" className="block break-all text-center text-sm font-semibold text-blue-700 underline underline-offset-4">Open Member Check-in Page ↗</a>
+            <p className="break-all text-xs text-slate-500">Unique check-in URL: {checkInUrl}</p>
+          </div>
         </div>
         <div className="mt-6 flex justify-center print:hidden">
           <PrintButton />
