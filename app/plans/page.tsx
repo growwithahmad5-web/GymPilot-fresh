@@ -50,7 +50,7 @@ export default function PlansPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("gym_id")
+      .select("gym_id,role")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -61,6 +61,7 @@ export default function PlansPage() {
     }
 
     setGymId(profile.gym_id);
+    setProfileRole(profile.role || "staff");
     setProfileRole(profile.role || "staff");
 
     const { data, error: fetchError } = await supabase
@@ -133,16 +134,10 @@ export default function PlansPage() {
     setSaving(false);
   }
 
-  async function deletePlan(id: string) {
-    if (!confirm("Delete this plan?")) return;
-
-    const { error: deleteError } = await supabase
-      .from("membership_plans")
-      .delete()
-      .eq("id", id)
-      .eq("gym_id", gymId);
-
-    if (deleteError) setError(deleteError.message);
+  async function togglePlan(plan: Plan) {
+    const { error: updateError } = await supabase.from("membership_plans")
+      .update({ is_active: !plan.is_active }).eq("id", plan.id).eq("gym_id", gymId);
+    if (updateError) setError(updateError.message);
     else await loadPlans();
   }
 
@@ -163,12 +158,12 @@ export default function PlansPage() {
           </p>
         </div>
 
-        <button
+        {canManage && <button
           onClick={openAdd}
           className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white"
         >
           <Plus size={18} /> Add Plan
-        </button>
+        </button>}
       </div>
 
       <div className="flex items-center gap-3 rounded-xl border bg-white px-4 py-3">
@@ -225,20 +220,14 @@ export default function PlansPage() {
                 {plan.description || "No description added."}
               </p>
 
-              <div className="mt-5 flex gap-4 border-t pt-4">
-                <button
-                  onClick={() => openEdit(plan)}
-                  className="flex items-center gap-2 text-sm font-medium"
-                >
+              {canManage && <div className="mt-5 flex gap-4 border-t pt-4">
+                <button onClick={() => openEdit(plan)} className="flex items-center gap-2 text-sm font-medium">
                   <Pencil size={16} /> Edit
                 </button>
-                <button
-                  onClick={() => deletePlan(plan.id)}
-                  className="flex items-center gap-2 text-sm font-medium text-red-600"
-                >
-                  <Trash2 size={16} /> Delete
+                <button onClick={() => togglePlan(plan)} className="flex items-center gap-2 text-sm font-medium text-amber-700">
+                  <Power size={16} /> {plan.is_active ? "Deactivate" : "Activate"}
                 </button>
-              </div>
+              </div>}
             </article>
           ))
         )}
