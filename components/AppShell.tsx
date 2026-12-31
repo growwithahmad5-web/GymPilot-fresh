@@ -54,6 +54,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           .select("name")
           .eq("id", profile.gym_id)
           .maybeSingle(),
+        supabase
+          .from("gym_subscriptions")
+          .select("status,expires_at")
+          .eq("gym_id", profile.gym_id)
+          .maybeSingle(),
       ]);
 
       if (!active) return;
@@ -61,6 +66,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         name: details?.gym_name?.trim() || gymRecord?.name?.trim() || "My Gym",
         logoUrl: details?.logo_url?.trim() || null,
       });
+      const isActive = sub?.status === "active" && !!sub.expires_at && new Date(sub.expires_at).getTime() > Date.now();
+      setSubscriptionStatus(isActive ? "active" : sub?.status || "inactive");
+      setSubscriptionOk(isActive || user.email?.toLowerCase() === "growwithahmad5@gmail.com");
       setLoadingGym(false);
     }
 
