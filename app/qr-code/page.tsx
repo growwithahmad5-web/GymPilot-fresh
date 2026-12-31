@@ -43,7 +43,8 @@ export default async function QrCodePage() {
         </div>
         <div className="mt-6 rounded-2xl border border-slate-700 bg-slate-950 p-4">
           <p className="text-sm font-semibold text-slate-200">Member check-in link</p>
-          <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-2 block break-all text-sm font-medium text-violet-300 underline underline-offset-4">{checkInUrl}</a>
+          <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-3 flex w-full items-center justify-center rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500">Open Member Attendance Page ↗</a>
+          <p className="mt-3 break-all text-xs text-slate-400">{checkInUrl}</p>
         </div>
         <div className="mt-5 flex justify-center print:hidden"><PrintButton /></div>
       </section>
