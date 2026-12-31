@@ -45,7 +45,17 @@ export default async function GymQrPage() {
           />
           <p className="font-semibold text-slate-800">SCAN TO MARK ATTENDANCE</p>
           <p className="text-sm text-slate-500">Enter your registered name, then tap Enter.</p>
-
+        </div>
+        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-center print:hidden">
+          <p className="text-sm font-semibold text-slate-800">Member Check-in Link</p>
+          <a
+            href={checkInUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 block break-all text-sm font-medium text-blue-600 underline underline-offset-2"
+          >
+            {checkInUrl}
+          </a>
         </div>
         <div className="mt-6 flex justify-center print:hidden">
           <PrintButton />
