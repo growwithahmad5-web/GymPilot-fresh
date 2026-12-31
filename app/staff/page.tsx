@@ -230,17 +230,7 @@ export default function StaffPage() {
                     {person.status}
                   </span>
                 </td>
-                <td className="p-4">
-                  <div className="flex gap-3">
-                    <button onClick={() => openEdit(person)} aria-label="Edit staff">
-                      <Pencil size={17} />
-                    </button>
-                    <button onClick={() => deleteStaff(person.id)}
-                      aria-label="Delete staff" className="text-red-600">
-                      <Trash2 size={17} />
-                    </button>
-                  </div>
-                </td>
+                {canManage && <td className="p-4">\n                  <button onClick={() => openEdit(person)} aria-label="Edit staff" className="text-violet-600">\n                    <Pencil size={17} />\n                  </button>\n                </td>}
               </tr>
             ))}
           </tbody>
