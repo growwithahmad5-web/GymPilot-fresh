@@ -1,5 +1,6 @@
 import {
   CalendarCheck,
+  BarChart3,
   CreditCard,
   LayoutDashboard,
   Settings,
@@ -25,6 +26,7 @@ export const navItems: NavItem[] = [
   { label: "Attendance", icon: CalendarCheck, href: "/attendance" },
   { label: "Payments", icon: CreditCard, href: "/payments" },
   { label: "Staff", icon: ShieldCheck, href: "/staff" },
+  { label: "Reports & Analytics", icon: BarChart3, href: "/reports" },
   { label: "Gym QR Code", icon: QrCode, href: "/gym-qr" },
   { label: "Gym profile", icon: Settings, href: "/gym-profile" },
 ];
