@@ -3,12 +3,13 @@ import { Menu, Dumbbell } from "lucide-react";
 type Props = {
   onMenuClick: () => void;
   gymName: string;
+  gymCode: string | null;
   logoUrl: string | null;
   loading: boolean;
   signedIn: boolean;
 };
 
-export default function Topbar({ onMenuClick, gymName, logoUrl, loading, signedIn }: Props) {
+export default function Topbar({ onMenuClick, gymName, gymCode, logoUrl, loading, signedIn }: Props) {
   return (
     <header className="sticky top-0 z-10 flex h-[76px] items-center gap-3 border-b border-white/[.08] bg-[#10130f]/90 px-4 text-white backdrop-blur-xl sm:px-6">
       <button onClick={onMenuClick} className="rounded-xl border border-white/10 p-2.5 text-white/70 hover:bg-white/10 lg:hidden" aria-label="Open menu">
@@ -24,7 +25,7 @@ export default function Topbar({ onMenuClick, gymName, logoUrl, loading, signedI
           )}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-wide text-white">{loading ? "Loading gym..." : gymName}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><p className="truncate text-sm font-bold tracking-wide text-white">{loading ? "Loading gym..." : gymName}</p>{!loading && gymCode && <span className="shrink-0 rounded-md border border-[#c8ff00]/20 bg-[#c8ff00]/[.08] px-2 py-1 text-[9px] font-extrabold tracking-[.12em] text-[#c8ff00]">ID: {gymCode}</span>}</div>
           <p className="text-[9px] font-bold uppercase tracking-[.22em] text-white/35">Gym workspace</p>
         </div>
       </div>
