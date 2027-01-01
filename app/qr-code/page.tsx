@@ -39,12 +39,16 @@ export default async function QrCodePage() {
           <h2 className="text-2xl font-extrabold text-slate-900">{gym.name}</h2>
           <img src={qrImageUrl} alt="Gym member attendance QR code" width={320} height={320} className="h-72 w-72 max-w-full object-contain" />
           <p className="text-base font-bold tracking-wide text-slate-900">SCAN TO MARK ATTENDANCE</p>
-          <p className="text-sm text-slate-500">Scan with your phone camera, enter your registered name and submit.</p>
+          <p className="text-sm text-slate-500">Scan with your phone camera to open the member attendance page.</p>
+          <div className="mt-2 w-full border-t border-slate-200 pt-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Or open attendance using this link</p>
+            <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-2 block break-all text-sm font-semibold text-blue-700 underline underline-offset-4">{checkInUrl}</a>
+          </div>
         </div>
         <div className="mt-6 rounded-2xl border border-slate-700 bg-slate-950 p-4">
-          <p className="text-sm font-semibold text-slate-200">Member check-in link</p>
+          <p className="text-sm font-semibold text-slate-200">Member attendance page</p>
           <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-3 flex w-full items-center justify-center rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500">Open Member Attendance Page ↗</a>
-          <p className="mt-3 break-all text-xs text-slate-400">{checkInUrl}</p>
+          <p className="mt-3 text-xs text-slate-400">Use the QR code above or tap the link printed below it.</p>
         </div>
         <div className="mt-5 flex justify-center print:hidden"><PrintButton /></div>
       </section>
