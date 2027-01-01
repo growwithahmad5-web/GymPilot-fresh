@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 import { Dumbbell, X } from "lucide-react";
 import { navItems } from "@/lib/navigation";
 
@@ -9,6 +11,23 @@ type Props = { open: boolean; onClose: () => void };
 
 export default function Sidebar({ open, onClose }: Props) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setLoggingOut(false);
+      window.alert("Logout failed: " + error.message);
+      return;
+    }
+    onClose();
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <>
@@ -68,7 +87,17 @@ export default function Sidebar({ open, onClose }: Props) {
           })}
         </nav>
 
-        <div className="mt-10 rounded-2xl border border-[#c8ff00]/15 bg-gradient-to-br from-[#c8ff00]/10 to-transparent p-4">
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="mt-5 flex w-full items-center gap-3 rounded-xl border border-red-500/20 px-3 py-3 text-left text-[13px] font-bold text-red-300 transition hover:border-red-400/40 hover:bg-red-500/10 disabled:opacity-50"
+        >
+          <span aria-hidden="true">↪</span>
+          {loggingOut ? "Logging out..." : "Logout"}
+        </button>
+
+        <div className="mt-6 rounded-2xl border border-[#c8ff00]/15 bg-gradient-to-br from-[#c8ff00]/10 to-transparent p-4">
           <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c8ff00]">Train smarter</p>
           <p className="mt-2 text-sm font-semibold leading-5 text-white">Your gym, one powerful workspace.</p>
           <p className="mt-1 text-xs leading-5 text-white/45">Members, attendance and payments in one place.</p>
