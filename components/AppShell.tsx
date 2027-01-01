@@ -7,11 +7,11 @@ import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { createClient } from "@/utils/supabase/client";
 
-type GymBranding = { name: string; logoUrl: string | null };
+type GymBranding = { name: string; gymCode: string | null; logoUrl: string | null };
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [gym, setGym] = useState<GymBranding>({ name: "GymPilot", logoUrl: null });
+  const [gym, setGym] = useState<GymBranding>({ name: "GymPilot", gymCode: null, logoUrl: null });
   const [loadingGym, setLoadingGym] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
   const [subscriptionOk, setSubscriptionOk] = useState(true);
@@ -52,7 +52,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           .maybeSingle(),
         supabase
           .from("gyms")
-          .select("name")
+          .select("name,gym_code")
           .eq("id", profile.gym_id)
           .maybeSingle(),
         supabase
@@ -65,6 +65,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setGym({
         name: details?.gym_name?.trim() || gymRecord?.name?.trim() || "My Gym",
+        gymCode: gymRecord?.gym_code || null,
         logoUrl: details?.logo_url?.trim() || null,
       });
       const isActive = sub?.status === "active" && !!sub.expires_at && new Date(sub.expires_at).getTime() > Date.now();
@@ -96,6 +97,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar
           onMenuClick={() => setMenuOpen(true)}
           gymName={gym.name}
+          gymCode={gym.gymCode}
           logoUrl={gym.logoUrl}
           loading={loadingGym}
           signedIn={signedIn}
