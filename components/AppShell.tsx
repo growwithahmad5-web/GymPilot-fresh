@@ -18,6 +18,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [subscriptionStatus, setSubscriptionStatus] = useState("inactive");
   const pathname = usePathname();
 
+  if (pathname.startsWith("/check-in/")) {
+    return <>{children}</>;
+  }
+
   useEffect(() => {
     const supabase = createClient();
     let active = true;
