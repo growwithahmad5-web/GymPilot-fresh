@@ -13,6 +13,7 @@ type Member = {
   joined_at: string;
   status: string;
 };
+type MonthlyFee = { member_id: string; fee_status: "PAID" | "UNPAID" };
 
 const emptyForm = {
   full_name: "",
@@ -28,6 +29,7 @@ type MemberHistory = { memberships: { id: string; start_date: string; end_date: 
 export default function MembersPage() {
   const supabase = createClient();
   const [members, setMembers] = useState<Member[]>([]);
+  const [monthlyFees, setMonthlyFees] = useState<Record<string, "PAID" | "UNPAID">>({});
   const [gymId, setGymId] = useState("");
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -74,6 +76,17 @@ export default function MembersPage() {
 
     if (fetchError) setError(fetchError.message);
     else setMembers(data || []);
+
+    const { data: feeRows, error: feeError } = await supabase
+      .from("member_monthly_fee_status")
+      .select("member_id,fee_status")
+      .eq("gym_id", profile.gym_id);
+    if (feeError) setError(feeError.message);
+    else {
+      const next: Record<string, "PAID" | "UNPAID"> = {};
+      (feeRows as MonthlyFee[] || []).forEach(row => { next[row.member_id] = row.fee_status; });
+      setMonthlyFees(next);
+    }
 
     setLoading(false);
   }
@@ -223,15 +236,16 @@ export default function MembersPage() {
               <th className="p-4">Member</th>
               <th className="p-4">Phone</th>
               <th className="p-4">Joined</th>
-              <th className="p-4">Status</th>
+              <th className="p-4">Member Status</th>
+              <th className="p-4">Monthly Fee</th>
               <th className="p-4">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={5} className="p-8 text-center">Loading members...</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center">Loading members...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={5} className="p-8 text-center text-slate-500">No members found. Add your first member.</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-slate-500">No members found. Add your first member.</td></tr>
             ) : filtered.map((member) => (
               <tr key={member.id} className="border-t">
                 <td className="p-4">
@@ -241,9 +255,15 @@ export default function MembersPage() {
                 <td className="p-4">{member.phone || "—"}</td>
                 <td className="p-4">{member.joined_at}</td>
                 <td className="p-4">
-                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                  <span className={member.status === "active" ? "rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700" : "rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600"}>
                     {member.status}
                   </span>
+                </td>
+                <td className="p-4">
+                  <span className={monthlyFees[member.id] === "PAID" ? "rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700" : "rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700"}>
+                    {monthlyFees[member.id] || "UNPAID"}
+                  </span>
+                  <p className="mt-1 text-[10px] text-slate-400">Current month</p>
                 </td>
                 <td className="p-4">
                   <div className="flex gap-3">
