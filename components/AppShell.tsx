@@ -18,9 +18,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [subscriptionStatus, setSubscriptionStatus] = useState("inactive");
   const pathname = usePathname();
 
-  if (pathname.startsWith("/check-in/")) {
-    return <>{children}</>;
-  }
 
   useEffect(() => {
     const supabase = createClient();
@@ -87,6 +84,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       subscription.unsubscribe();
     };
   }, []);
+
+  if (pathname.startsWith("/check-in/")) {
+    return <>{children}</>;
+  }
 
   return (
     <div className="min-h-screen">
