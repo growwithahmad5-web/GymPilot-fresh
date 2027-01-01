@@ -8,7 +8,7 @@ export async function POST(request: Request) {
 
     if (
       typeof gymId !== "string" ||
-      !/^[0-9a-f-]{36}$/i.test(gymId) ||
+      !/^[0-9]{8}$/.test(gymId) ||
       typeof fullName !== "string" ||
       !fullName.trim() ||
       fullName.trim().length > 100
@@ -43,10 +43,24 @@ export async function POST(request: Request) {
       },
     });
 
+    const { data: gym, error: gymError } = await supabase
+      .from("gyms")
+      .select("id")
+      .eq("gym_code", gymId)
+      .maybeSingle();
+
+    if (gymError) throw gymError;
+    if (!gym) {
+      return NextResponse.json(
+        { error: "Invalid Gym ID. Please check the 8-digit code." },
+        { status: 404 }
+      );
+    }
+
     const { data: gymMembers, error: memberError } = await supabase
       .from("members")
       .select("id,full_name")
-      .eq("gym_id", gymId);
+      .eq("gym_id", gym.id);
 
     if (memberError) {
       console.error("Member lookup error:", memberError);
@@ -54,10 +68,10 @@ export async function POST(request: Request) {
     }
 
     // Match names without case or extra-space differences.
-    const normalizedName = fullName.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const normalizedName = fullName.trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const matches = (gymMembers || []).filter(
       (member) =>
-        member.full_name?.trim().replace(/\\s+/g, " ").toLocaleLowerCase() === normalizedName
+        member.full_name?.trim().replace(/\s+/g, " ").toLocaleLowerCase() === normalizedName
     );
 
     if (matches.length === 0) {
@@ -90,8 +104,8 @@ export async function POST(request: Request) {
     const { data: existing, error: existingError } = await supabase
       .from("attendance")
       .select("id")
-      .eq("gym_id", gymId)
-      .eq("member_id", members[0].id)
+      .eq("gym_id", gym.id)
+      .eq("member_id", matches[0].id)
       .eq("attendance_date", today)
       .limit(1);
 
