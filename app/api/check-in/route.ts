@@ -43,29 +43,33 @@ export async function POST(request: Request) {
       },
     });
 
-    const { data: members, error: memberError } = await supabase
+    const { data: gymMembers, error: memberError } = await supabase
       .from("members")
-      .select("id")
-      .eq("gym_id", gymId)
-      .eq("status", "active")
-      .eq("full_name", fullName.trim())
-      .limit(2);
+      .select("id,full_name")
+      .eq("gym_id", gymId);
 
     if (memberError) {
       console.error("Member lookup error:", memberError);
       throw memberError;
     }
 
-    if (!members || members.length === 0) {
+    // Match names without case or extra-space differences.
+    const normalizedName = fullName.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const matches = (gymMembers || []).filter(
+      (member) =>
+        member.full_name?.trim().replace(/\\s+/g, " ").toLocaleLowerCase() === normalizedName
+    );
+
+    if (matches.length === 0) {
       return NextResponse.json(
-        { error: "Member not found. Please check your name." },
+        { error: "Member not found in this gym. Check that this QR belongs to the same gym and enter the member name as saved in the Members section." },
         { status: 404 }
       );
     }
 
-    if (members.length > 1) {
+    if (matches.length > 1) {
       return NextResponse.json(
-        { error: "Duplicate names found. Please contact gym staff." },
+        { error: "Two members have the same name. Ask the gym owner to add a unique name or use manual attendance." },
         { status: 409 }
       );
     }
