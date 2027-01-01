@@ -17,13 +17,13 @@ export default async function QrCodePage() {
 
   const { data: gym } = await supabase
     .from("gyms")
-    .select("id, name")
+    .select("id, name, gym_code")
     .eq("id", profile.gym_id)
     .maybeSingle();
 
   if (!gym) redirect("/");
 
-  const checkInUrl = `https://gympilot-fresh.vercel.app/check-in/${gym.id}`;
+  const checkInUrl = `https://gympilot-fresh.vercel.app/check-in/${gym.gym_code}`;
   const qrImageUrl = `https://quickchart.io/qr?text=${encodeURIComponent(checkInUrl)}&size=500&margin=2`;
 
   return (
@@ -46,7 +46,9 @@ export default async function QrCodePage() {
           </div>
         </div>
         <div className="mt-6 rounded-2xl border border-slate-700 bg-slate-950 p-4">
-          <p className="text-sm font-semibold text-slate-200">Member attendance page</p>
+          <p className="text-sm font-semibold text-slate-200">Your 8-digit Gym ID</p>
+          <p className="mt-2 text-2xl font-black tracking-[0.2em] text-white">{gym.gym_code}</p>
+          <p className="mt-4 text-sm font-semibold text-slate-200">Member attendance page</p>
           <a href={checkInUrl} target="_blank" rel="noreferrer" className="mt-3 flex w-full items-center justify-center rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500">Open Member Attendance Page ↗</a>
           <p className="mt-3 text-xs text-slate-400">Use the QR code above or tap the link printed below it.</p>
         </div>
