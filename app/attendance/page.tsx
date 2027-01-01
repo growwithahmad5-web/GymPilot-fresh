@@ -30,7 +30,7 @@ export default function AttendancePage() {
   const [gymId, setGymId] = useState("");
   const [members, setMembers] = useState<Member[]>([]);
   const [records, setRecords] = useState<Record[]>([]);
-  const [memberId, setMemberId] = useState("");
+  const [memberName, setMemberName] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState(today());
   const [loading, setLoading] = useState(true);
@@ -98,11 +98,25 @@ export default function AttendancePage() {
     setError("");
     setSuccess("");
 
+    const matches = members.filter((member) => member.full_name.trim().toLowerCase() === memberName.trim().toLowerCase());
+
+    if (matches.length === 0) {
+      setError("Member not found. Please enter the name exactly as saved in Members.");
+      setSaving(false);
+      return;
+    }
+
+    if (matches.length > 1) {
+      setError("More than one member has this name. Please ask the owner to make the names unique.");
+      setSaving(false);
+      return;
+    }
+
     const { error: insertError } = await supabase
       .from("attendance")
       .insert({
         gym_id: gymId,
-        member_id: memberId,
+        member_id: matches[0].id,
         attendance_date: today(),
         check_in_time: new Date().toISOString(),
         method: "manual",
@@ -113,7 +127,7 @@ export default function AttendancePage() {
       setError(insertError.message);
     } else {
       setSuccess("Member checked in successfully!");
-      setMemberId("");
+      setMemberName("");
       setNotes("");
       setDate(today());
       await loadData(today());
@@ -164,43 +178,22 @@ export default function AttendancePage() {
         </h2>
 
         <label className="block text-sm font-medium text-slate-600">
-          Select member
-          <select
+          Member full name
+          <input
             required
-            value={memberId}
-            onChange={e => setMemberId(e.target.value)}
+            type="text"
+            value={memberName}
+            onChange={e => setMemberName(e.target.value)}
+            placeholder="Enter member's full name"
+            autoComplete="off"
             className="mt-1 w-full rounded-lg border p-3 text-base text-slate-900"
-          >
-            <option value="">Choose a member</option>
-            {members.map(m => (
-              <option key={m.id} value={m.id}>
-                {m.full_name}{m.phone ? ` — ${m.phone}` : ""}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
-        <label className="block text-sm font-medium text-slate-600">
-          Session note (optional)
-          <select
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            className="mt-1 w-full rounded-lg border p-3 text-base text-slate-900"
-          >
-            <option value="">Select session note</option>
-            <option value="Morning Workout">Morning Workout</option>
-            <option value="Evening Session">Evening Session</option>
-            <option value="Leg Day">Leg Day</option>
-            <option value="Chest Day">Chest Day</option>
-            <option value="Personal Training">Personal Training</option>
-            <option value="Regular Gym Visit">Regular Gym Visit</option>
-            <option value="Cardio">Cardio</option>
-            <option value="Other">Other</option>
-          </select>
-        </label>
+        
 
         <button
-          disabled={saving || !memberId}
+          disabled={saving || !memberName.trim()}
           className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
         >
           {saving ? "Checking in..." : "Check in member"}
