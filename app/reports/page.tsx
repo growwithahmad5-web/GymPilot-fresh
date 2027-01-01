@@ -6,6 +6,7 @@ import { BarChart3, Download, RefreshCw, Users, CreditCard, CalendarCheck, Clock
 type Payment = { id: string; amount: number; status: string; paid_at: string };
 type Membership = { id: string; status: string; end_date: string };
 type Attendance = { id: string; attendance_date: string };
+type MonthlyFee = { member_id: string; fee_status: "PAID" | "UNPAID" };
 function dateKey(d: Date) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function money(n: number) { return `Rs ${n.toLocaleString("en-PK",{maximumFractionDigits:0})}`; }
 
@@ -15,6 +16,7 @@ export default function ReportsPage() {
  const [payments,setPayments]=useState<Payment[]>([]);
  const [memberships,setMemberships]=useState<Membership[]>([]);
  const [attendance,setAttendance]=useState<Attendance[]>([]);
+ const [monthlyFees,setMonthlyFees]=useState<MonthlyFee[]>([]);
  const [range,setRange]=useState("30");
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -24,14 +26,15 @@ export default function ReportsPage() {
   if(!user){setError("Please log in again to view reports.");setLoading(false);return;}
   const {data:profile,error:pe}=await supabase.from("profiles").select("gym_id").eq("user_id",user.id).maybeSingle();
   if(pe||!profile?.gym_id){setError(pe?.message||"Gym profile not found.");setLoading(false);return;}
-  const [m,p,ms,a]=await Promise.all([
+  const [m,p,ms,a,f]=await Promise.all([
    supabase.from("members").select("id,status").eq("gym_id",profile.gym_id),
    supabase.from("payments").select("id,amount,status,paid_at").eq("gym_id",profile.gym_id).order("paid_at",{ascending:false}),
    supabase.from("memberships").select("id,status,end_date").eq("gym_id",profile.gym_id),
-   supabase.from("attendance").select("id,attendance_date").eq("gym_id",profile.gym_id)
+   supabase.from("attendance").select("id,attendance_date").eq("gym_id",profile.gym_id),
+   supabase.from("member_monthly_fee_status").select("member_id,fee_status").eq("gym_id",profile.gym_id)
   ]);
-  const e=m.error||p.error||ms.error||a.error;if(e)setError(e.message);
-  setMembers(m.data||[]);setPayments((p.data||[]) as Payment[]);setMemberships((ms.data||[]) as Membership[]);setAttendance((a.data||[]) as Attendance[]);
+  const e=m.error||p.error||ms.error||a.error||f.error;if(e)setError(e.message);
+  setMembers(m.data||[]);setPayments((p.data||[]) as Payment[]);setMemberships((ms.data||[]) as Membership[]);setAttendance((a.data||[]) as Attendance[]);setMonthlyFees((f.data||[]) as MonthlyFee[]);
   setLoading(false);
  }
  useEffect(()=>{loadData();},[]);
@@ -58,7 +61,9 @@ export default function ReportsPage() {
   {label:"Total Members",value:members.length.toLocaleString("en-PK"),hint:`${activeMembers} active members`,Icon:Users},
   {label:"Active Memberships",value:activeMemberships.toLocaleString("en-PK"),hint:"Not yet expired",Icon:CalendarCheck},
   {label:"Collected Revenue",value:money(collected),hint:`Last ${range} days · paid only`,Icon:CreditCard},
-  {label:"Pending Payments",value:money(pending),hint:`Last ${range} days`,Icon:Clock3}
+  {label:"Pending Payments",value:money(pending),hint:`Last ${range} days`,Icon:Clock3},
+  {label:"Member Fees PAID",value:feePaid.toLocaleString("en-PK"),hint:"Current month",Icon:CreditCard},
+  {label:"Member Fees UNPAID",value:feeUnpaid.toLocaleString("en-PK"),hint:"Current month",Icon:Clock3}
  ];
  return <main className="space-y-6">
   <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-500">GYM PERFORMANCE</p><h1 className="mt-1 flex items-center gap-3 text-3xl font-bold text-slate-900"><BarChart3 className="text-blue-600"/>Reports & Analytics</h1><p className="mt-2 text-slate-600">Track your gym’s members, revenue and attendance.</p></div><div className="flex gap-2"><button onClick={exportCsv} disabled={loading} className="flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-50"><Download size={17}/>Export CSV</button><button onClick={loadData} disabled={loading} className="rounded-xl border bg-white p-3 text-slate-700" aria-label="Refresh"><RefreshCw size={18}/></button></div></div>
