@@ -46,6 +46,8 @@ export default function ReportsPage() {
  const pending=inPayments.filter(p=>p.status==="pending").reduce((s,p)=>s+Number(p.amount||0),0);
  const activeMembers=members.filter(m=>m.status==="active").length;
  const activeMemberships=memberships.filter(m=>m.status==="active"&&m.end_date>=today).length;
+ const feePaid=monthlyFees.filter(f=>f.fee_status==="PAID").length;
+ const feeUnpaid=monthlyFees.filter(f=>f.fee_status==="UNPAID").length;
  const chart=useMemo(()=>{
   const list:{key:string;label:string;total:number}[]=[];const now=new Date();
   for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);list.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,label:d.toLocaleDateString("en-PK",{month:"short"}),total:0});}
@@ -53,7 +55,7 @@ export default function ReportsPage() {
  },[payments]);
  const max=Math.max(...chart.map(x=>x.total),1);
  function exportCsv(){
-  const rows=[["Report","Value"],["Total members",String(members.length)],["Active members",String(activeMembers)],["Active memberships",String(activeMemberships)],[`Collected last ${range} days (PKR)`,String(collected)],[`Pending last ${range} days (PKR)`,String(pending)],[`Attendance check-ins last ${range} days`,String(inAttendance.length)],[],["Month","Collected (PKR)"],...chart.map(x=>[x.key,String(x.total)])];
+  const rows=[["Report","Value"],["Total members",String(members.length)],["Active members",String(activeMembers)],["Active memberships",String(activeMemberships)],[`Collected last ${range} days (PKR)`,String(collected)],[`Pending last ${range} days (PKR)`,String(pending)],[`Attendance check-ins last ${range} days`,String(inAttendance.length)],["Members PAID this month",String(feePaid)],["Members UNPAID this month",String(feeUnpaid)],[],["Month","Collected (PKR)"],...chart.map(x=>[x.key,String(x.total)])];
   const csv=rows.map(r=>r.map(c=>`"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download="gympilot-report.csv";a.click();URL.revokeObjectURL(url);
  }
