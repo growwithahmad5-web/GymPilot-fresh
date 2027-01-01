@@ -11,7 +11,7 @@ export default function SubscriptionApprovals(){
   if(error){setErr(error.message);setBusy(false);return;}
   const prepared=await Promise.all((data||[]).map(async (r:Row)=>{
    if(!r.receipt_url)return {...r,receipt_view_url:null};
-   if(/^https?:\\/\\//i.test(r.receipt_url))return {...r,receipt_view_url:r.receipt_url};
+   if(r.receipt_url.startsWith("https://")||r.receipt_url.startsWith("http://"))return {...r,receipt_view_url:r.receipt_url};
    const {data:signed}=await db.storage.from("gym-subscription-receipts").createSignedUrl(r.receipt_url,600);
    return {...r,receipt_view_url:signed?.signedUrl||null};
   }));
