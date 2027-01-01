@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { createClient } from "@/utils/supabase/client";
@@ -30,6 +30,7 @@ export default function AppShell({
   const [subscriptionOk, setSubscriptionOk] = useState(true);
   const [subscriptionStatus, setSubscriptionStatus] = useState("inactive");
   const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const supabase = createClient();
@@ -60,6 +61,10 @@ export default function AppShell({
       if (profileError || !profile?.gym_id) {
         console.error("Gym profile loading error:", profileError);
         setLoadingGym(false);
+        setSubscriptionOk(true);
+        if (pathname !== "/setup-gym") {
+          router.replace("/setup-gym");
+        }
         return;
       }
 
@@ -133,7 +138,7 @@ export default function AppShell({
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [pathname, router]);
 
   if (pathname.startsWith("/check-in/")) {
     return <>{children}</>;
