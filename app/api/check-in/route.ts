@@ -124,8 +124,8 @@ export async function POST(request: Request) {
     const { error: insertError } = await supabase
       .from("attendance")
       .insert({
-        gym_id: gymId,
-        member_id: members[0].id,
+        gym_id: gym.id,
+        member_id: matches[0].id,
         attendance_date: today,
         check_in_time: new Date().toISOString(),
         method: "qr",
